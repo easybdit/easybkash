@@ -5,6 +5,7 @@
 [![Tests](https://github.com/easybdit/easybkash/actions/workflows/tests.yml/badge.svg)](https://github.com/easybdit/easybkash/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777bb4.svg)](https://www.php.net)
+[![Donate](https://img.shields.io/badge/donate-easyit.com.bd-ff5e5b.svg)](https://easyit.com.bd/donate)
 [![Laravel](https://img.shields.io/badge/Laravel-11%20%7C%2012%20%7C%2013-ff2d20.svg)](https://laravel.com)
 
 **EasyBkash** is a Laravel package to accept **bKash payments in Bangladesh** (বিকাশ পেমেন্ট গেটওয়ে). It wraps the **bKash PGW tokenized checkout API**: **Regular Checkout (URL)**, query payment, search transaction, **refund** and **tokenized agreements (auto-pay / recurring payments)**.
@@ -277,6 +278,10 @@ Please add a test for every change, keep the public API backward compatible, and
 ## Support
 
 Open an [issue](https://github.com/easybdit/easybkash/issues). Package for bKash payments in Laravel, built and maintained by [easybdit](https://github.com/easybdit).
+
+## Support the project
+
+EasyBkash is free and open source. If it saves you time or earns you money, please consider a donation: **[https://easyit.com.bd/donate](https://easyit.com.bd/donate)**. Thank you!
 
 ## License
 

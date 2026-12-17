@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.2
+- Added donation link (README, composer `funding`, GitHub Sponsor button).
+
 ## 1.1.1
 - Docs: table of contents, "Why EasyBkash", API reference, error handling, configuration table, contributing section.
 

@@ -3,6 +3,7 @@
     "description": "bKash payment gateway for Laravel: PGW tokenized checkout (Regular Checkout URL), refund, query, auto-pay agreements and multi-merchant support.",
     "keywords": ["bkash", "bkash-laravel", "bkash-payment-gateway", "bkash-api", "bkash-refund", "bkash-agreement", "payment", "payment-gateway", "laravel", "laravel-package", "bangladesh", "pgw", "checkout", "tokenized-checkout", "recurring-payments", "multi-merchant", "bd-payment"],
     "license": "MIT",
+    "funding": [{ "type": "other", "url": "https://easyit.com.bd/donate" }],
     "homepage": "https://github.com/easybdit/easybkash",
     "support": { "issues": "https://github.com/easybdit/easybkash/issues", "source": "https://github.com/easybdit/easybkash" },
     "type": "library",
