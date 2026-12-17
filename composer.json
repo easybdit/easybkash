@@ -1,0 +1,32 @@
+{
+    "name": "easybdit/easybkash",
+    "description": "bKash PGW tokenized checkout (Regular Checkout URL, agreements, query, refund) for Laravel. One client, any number of merchant accounts.",
+    "keywords": ["bkash", "payment", "laravel", "bangladesh", "pgw", "checkout"],
+    "license": "MIT",
+    "type": "library",
+    "require": {
+        "php": "^8.2",
+        "illuminate/contracts": "^11.0|^12.0|^13.0",
+        "illuminate/http": "^11.0|^12.0|^13.0",
+        "illuminate/support": "^11.0|^12.0|^13.0"
+    },
+    "require-dev": {
+        "illuminate/cache": "^11.0|^12.0|^13.0",
+        "phpunit/phpunit": "^11.0|^12.0"
+    },
+    "autoload": {
+        "psr-4": { "EasyBkash\\": "src/" }
+    },
+    "autoload-dev": {
+        "psr-4": { "EasyBkash\\Tests\\": "tests/" }
+    },
+    "extra": {
+        "laravel": {
+            "providers": ["EasyBkash\\EasyBkashServiceProvider"],
+            "aliases": { "EasyBkash": "EasyBkash\\Facades\\EasyBkash" }
+        }
+    },
+    "minimum-stability": "stable",
+    "prefer-stable": true,
+    "config": { "sort-packages": true }
+}
