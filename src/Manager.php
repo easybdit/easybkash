@@ -26,6 +26,7 @@ class Manager
             (string) ($this->config['version'] ?? 'v1.2.0-beta'),
             (int) ($this->config['token_ttl'] ?? 3500),
             (int) ($this->config['timeout'] ?? 30),
+            (array) ($this->config['allowed_redirect_hosts'] ?? ['bka.sh', 'bkash.com']),
         );
     }
 

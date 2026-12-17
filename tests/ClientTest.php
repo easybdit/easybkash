@@ -23,7 +23,7 @@ class ClientTest extends TestCase
     {
         $http->fake($overrides + [
             '*/token/grant'    => $http->response(['statusCode' => '0000', 'id_token' => 'TOKEN1'], 200),
-            '*/checkout/create' => $http->response(['statusCode' => '0000', 'paymentID' => 'TR001', 'bkashURL' => 'https://pay.example/TR001'], 200),
+            '*/checkout/create' => $http->response(['statusCode' => '0000', 'paymentID' => 'TR001', 'bkashURL' => 'https://sbdynamic.sandbox.bka.sh/TR001'], 200),
             '*/checkout/execute' => $http->response(['statusCode' => '0000', 'trxID' => 'TRX9', 'amount' => '500.00', 'merchantInvoiceNumber' => 'INV-1'], 200),
         ]);
     }
@@ -41,7 +41,7 @@ class ClientTest extends TestCase
 
         $r = $this->client($http)->createPayment(500, 'INV-1', 'https://shop.test/cb', 'cust-7');
 
-        $this->assertSame('https://pay.example/TR001', $r['bkashURL']);
+        $this->assertSame('https://sbdynamic.sandbox.bka.sh/TR001', $r['bkashURL']);
         $this->assertSame('TR001', $r['paymentID']);
         $http->assertSent(function (Request $req) {
             if (! str_ends_with($req->url(), '/tokenized/checkout/create')) return false;
@@ -130,5 +130,81 @@ class ClientTest extends TestCase
         $this->assertStringStartsWith('https://tokenized.pay.bka.sh/', $m->default()->baseUrl());
         $this->assertFalse($m->forAccount(['app_key' => 'x'])->isConfigured());
         $this->assertSame('X', $m->forAccount(['app_key' => 'X', 'app_secret' => 's', 'username' => 'u', 'password' => 'p'])->account()->appKey);
+    }
+
+    public function test_rejects_bad_amounts(): void
+    {
+        foreach (['abc', '-5', '0', '0.00', '1e9', '10.999', ''] as $bad) {
+            try {
+                $this->client(new Factory())->createPayment($bad, 'INV-1', 'https://shop.test/cb');
+                $this->fail("amount {$bad} should be refused");
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_live_mode_requires_https_callback_and_clean_urls(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->client(new Factory(), null, ['sandbox' => false])->createPayment(10, 'INV-1', 'http://shop.test/cb');
+    }
+
+    public function test_callback_url_with_credentials_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->client(new Factory())->createPayment(10, 'INV-1', 'https://user:pw@shop.test/cb');
+    }
+
+    public function test_refuses_to_redirect_to_a_non_bkash_url(): void
+    {
+        $http = new Factory();
+        $this->fakeBkash($http, ['*/checkout/create' => $http->response(['statusCode' => '0000', 'paymentID' => 'TR1', 'bkashURL' => 'https://evil.example/pay'], 200)]);
+        $this->expectException(BKashException::class);
+        $this->client($http)->createPayment(10, 'INV-1', 'https://shop.test/cb');
+    }
+
+    public function test_execute_can_enforce_expected_amount_and_invoice(): void
+    {
+        $http = new Factory();
+        $this->fakeBkash($http);
+        $r = $this->client($http)->executePayment('TR001', 500, 'INV-1');
+        $this->assertSame('TRX9', $r['trxID']);
+
+        $this->expectException(BKashException::class);
+        $this->client($http)->executePayment('TR001', 499);
+    }
+
+    public function test_execute_rejects_wrong_invoice(): void
+    {
+        $http = new Factory();
+        $this->fakeBkash($http);
+        $this->expectException(BKashException::class);
+        $this->client($http)->executePayment('TR001', 500, 'INV-OTHER');
+    }
+
+    public function test_ids_are_validated(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->client(new Factory())->queryPayment('x"; DROP');
+    }
+
+    public function test_account_hides_and_refuses_to_serialize_secrets(): void
+    {
+        $a = Account::fromArray(['app_key' => 'K', 'app_secret' => 'TOPSECRET', 'username' => 'u', 'password' => 'PASSWORD1']);
+        ob_start();
+        var_dump($a);
+        $dump = ob_get_clean();
+        $this->assertStringNotContainsString('TOPSECRET', $dump);
+        $this->assertStringNotContainsString('PASSWORD1', $dump);
+
+        $this->expectException(\LogicException::class);
+        serialize($a);
+    }
+
+    public function test_api_version_cannot_inject_url_parts(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        new Client(Account::fromArray(['app_key' => 'K', 'app_secret' => 'S', 'username' => 'u', 'password' => 'p']), new Factory(), new Repository(new ArrayStore()), 'v1/../evil@x.com');
     }
 }

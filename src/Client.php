@@ -24,7 +24,13 @@ class Client
         private readonly string $version = 'v1.2.0-beta',
         private readonly int $tokenTtl = 3500,
         private readonly int $timeout = 30,
-    ) {}
+        private readonly array $allowedRedirectHosts = ['bka.sh', 'bkash.com'],
+    ) {
+        // The version goes into the URL: allow only things like v1.2.0-beta, never "/", "?", "@" or "#".
+        if (! preg_match('/^v?[0-9A-Za-z.\-]{1,32}$/', $version)) {
+            throw new \InvalidArgumentException('Invalid bKash API version.');
+        }
+    }
 
     public function account(): Account
     {
@@ -46,14 +52,14 @@ class Client
     /** The id_token, cached per merchant account (two accounts never share a token). */
     public function token(): string
     {
-        $key = 'easybkash:token:' . md5($this->baseUrl() . '|' . $this->account->appKey . '|' . $this->account->username);
+        $key = $this->tokenKey();
 
         $token = $this->cache->get($key);
         if (is_string($token) && $token !== '') {
             return $token;
         }
 
-        $data = $this->decode($this->http->timeout($this->timeout)->withHeaders([
+        $data = $this->decode($this->http->timeout($this->timeout)->connectTimeout(10)->withoutRedirecting()->withOptions(['verify' => true])->withHeaders([
             'Content-Type' => 'application/json',
             'username'     => $this->account->username,
             'password'     => $this->account->password,
@@ -71,10 +77,16 @@ class Client
         return $data['id_token'];
     }
 
+    /** Cache key bound to the whole credential set (hashed, so no secret ever appears in the key). */
+    private function tokenKey(): string
+    {
+        return 'easybkash:token:' . hash('sha256', implode('|', [$this->baseUrl(), $this->account->appKey, $this->account->username, $this->account->appSecret, $this->account->password]));
+    }
+
     /** Forget the cached token (call after bKash answers "invalid token"). */
     public function forgetToken(): void
     {
-        $this->cache->forget('easybkash:token:' . md5($this->baseUrl() . '|' . $this->account->appKey . '|' . $this->account->username));
+        $this->cache->forget($this->tokenKey());
     }
 
     // ── Regular Checkout (URL) ───────────────────────────────────────────────
@@ -86,6 +98,9 @@ class Client
      */
     public function createPayment(string|int|float $amount, string $merchantInvoiceNumber, string $callbackUrl, string $payerReference = '1', array $extra = []): array
     {
+        $this->assertCallbackUrl($callbackUrl);
+        $this->assertInvoice($merchantInvoiceNumber);
+
         $data = $this->call('create', [
             'mode'                  => '0011',
             'payerReference'        => $payerReference,
@@ -96,30 +111,55 @@ class Client
             'merchantInvoiceNumber' => $merchantInvoiceNumber,
         ] + $extra);
 
-        return $this->mustSucceed($data, 'create', ['bkashURL', 'paymentID']);
+        $data = $this->mustSucceed($data, 'create', ['bkashURL', 'paymentID']);
+        $this->assertRedirectUrl($data['bkashURL']);
+
+        return $data;
     }
 
-    /** Execute after the customer came back with status=success. Returns trxID, amount, merchantInvoiceNumber, ... */
-    public function executePayment(string $paymentId): array
+    /**
+     * Execute after the customer came back with status=success. Returns trxID, amount, merchantInvoiceNumber, ...
+     *
+     * Pass $expectedAmount (and ideally $expectedInvoice) from YOUR OWN database: the call then throws when bKash's answer
+     * does not match, so a tampered or mixed-up payment can never be marked paid.
+     */
+    public function executePayment(string $paymentId, string|int|float|null $expectedAmount = null, ?string $expectedInvoice = null): array
     {
-        return $this->mustSucceed($this->call('execute', ['paymentID' => $paymentId]), 'execute');
+        $this->assertId($paymentId, 'paymentID');
+        $data = $this->mustSucceed($this->call('execute', ['paymentID' => $paymentId]), 'execute');
+
+        if ($expectedAmount !== null && (! isset($data['amount']) || $this->taka($data['amount']) !== $this->taka($expectedAmount))) {
+            throw new BKashException('bKash execute: paid amount does not match the expected amount.', $data['statusCode'] ?? null, $data);
+        }
+        if ($expectedInvoice !== null && ! hash_equals($expectedInvoice, (string) ($data['merchantInvoiceNumber'] ?? ''))) {
+            throw new BKashException('bKash execute: invoice number does not match the expected one.', $data['statusCode'] ?? null, $data);
+        }
+
+        return $data;
     }
 
     /** Current state of a payment (also when the customer's browser never came back). */
     public function queryPayment(string $paymentId): array
     {
+        $this->assertId($paymentId, 'paymentID');
+
         return $this->call('payment/status', ['paymentID' => $paymentId]);
     }
 
     /** Search a transaction by its trxID. */
     public function searchTransaction(string $trxId): array
     {
+        $this->assertId($trxId, 'trxID');
+
         return $this->call('general/searchTransaction', ['trxID' => $trxId]);
     }
 
     /** Refund a completed payment, in full or in part. */
     public function refund(string $paymentId, string $trxId, string|int|float $amount, string $reason = 'Refund', string $sku = 'refund'): array
     {
+        $this->assertId($paymentId, 'paymentID');
+        $this->assertId($trxId, 'trxID');
+
         return $this->mustSucceed($this->call('payment/refund', [
             'paymentID' => $paymentId, 'trxID' => $trxId, 'amount' => $this->taka($amount), 'reason' => $reason, 'sku' => $sku,
         ]), 'refund');
@@ -130,12 +170,15 @@ class Client
     /** Start an agreement (customer consents once in the bKash app). Returns bkashURL + paymentID. */
     public function createAgreement(string $payerReference, string $callbackUrl): array
     {
+        $this->assertCallbackUrl($callbackUrl);
+
         return $this->mustSucceed($this->call('create', ['mode' => '0000', 'payerReference' => $payerReference, 'callbackURL' => $callbackUrl]), 'agreement/create', ['bkashURL', 'paymentID']);
     }
 
     /** Finish the agreement after the callback. Returns agreementID. */
     public function executeAgreement(string $paymentId): array
     {
+        $this->assertId($paymentId, 'paymentID');
         $data = $this->call('execute', ['paymentID' => $paymentId]);
         if (($data['agreementStatus'] ?? '') !== 'Completed' || empty($data['agreementID'])) {
             throw new BKashException('bKash agreement not completed: ' . ($data['statusMessage'] ?? 'unknown'), $data['statusCode'] ?? null, $data);
@@ -147,6 +190,10 @@ class Client
     /** A charge against an agreement (no customer action). Follow with executePayment(). Returns the paymentID. */
     public function createAgreementPayment(string $agreementId, string|int|float $amount, string $merchantInvoiceNumber, string $callbackUrl, string $payerReference = '1'): string
     {
+        $this->assertId($agreementId, 'agreementID');
+        $this->assertCallbackUrl($callbackUrl);
+        $this->assertInvoice($merchantInvoiceNumber);
+
         $data = $this->mustSucceed($this->call('create', [
             'mode' => '0001', 'agreementID' => $agreementId, 'payerReference' => $payerReference, 'callbackURL' => $callbackUrl,
             'amount' => $this->taka($amount), 'currency' => 'BDT', 'intent' => 'sale', 'merchantInvoiceNumber' => $merchantInvoiceNumber,
@@ -157,20 +204,72 @@ class Client
 
     public function cancelAgreement(string $agreementId): array
     {
+        $this->assertId($agreementId, 'agreementID');
+
         return $this->call('agreement/cancel', ['agreementID' => $agreementId]);
     }
 
     // ── Internals ────────────────────────────────────────────────────────────
 
+    /** Strict taka amount: a positive plain number with at most 2 decimals. Anything else (text, negative, 0, NaN, 1e9) is refused. */
     private function taka(string|int|float $amount): string
     {
-        return number_format((float) $amount, 2, '.', '');
+        $text = is_float($amount) ? number_format($amount, 2, '.', '') : trim((string) $amount);
+
+        if (! preg_match('/^\d{1,10}(\.\d{1,2})?$/', $text) || (float) $text <= 0) {
+            throw new \InvalidArgumentException('Invalid amount: use a positive number in taka with at most 2 decimals.');
+        }
+
+        return number_format((float) $text, 2, '.', '');
+    }
+
+    /** Ids from bKash / your database: letters, digits, "_" "-" "." only, so nothing odd can be sent to bKash. */
+    private function assertId(string $value, string $name): void
+    {
+        if (! preg_match('/^[A-Za-z0-9_.\-]{1,100}$/', $value)) {
+            throw new \InvalidArgumentException("Invalid {$name}.");
+        }
+    }
+
+    private function assertInvoice(string $value): void
+    {
+        if (! preg_match('/^[A-Za-z0-9_.\-]{1,255}$/', $value)) {
+            throw new \InvalidArgumentException('merchantInvoiceNumber may contain only letters, digits, "_", "-" and "." (max 255).');
+        }
+    }
+
+    /** The callback must be a clean URL. In live mode it must be HTTPS. */
+    private function assertCallbackUrl(string $url): void
+    {
+        $p = parse_url($url);
+        $scheme = strtolower((string) ($p['scheme'] ?? ''));
+
+        if ($p === false || empty($p['host']) || isset($p['user']) || isset($p['pass']) || ! in_array($scheme, ['http', 'https'], true)) {
+            throw new \InvalidArgumentException('Invalid callback URL.');
+        }
+        if (! $this->account->sandbox && $scheme !== 'https') {
+            throw new \InvalidArgumentException('The callback URL must use HTTPS in live mode.');
+        }
+    }
+
+    /** Only send the customer to an HTTPS page on a bKash domain (guards against a tampered or spoofed answer). */
+    private function assertRedirectUrl(string $url): void
+    {
+        $p = parse_url($url);
+        $host = strtolower((string) ($p['host'] ?? ''));
+
+        $ok = $p !== false && strtolower((string) ($p['scheme'] ?? '')) === 'https' && ! isset($p['user']) && ! isset($p['pass']);
+        $ok = $ok && array_filter($this->allowedRedirectHosts, fn (string $d) => $host === $d || str_ends_with($host, '.' . $d)) !== [];
+
+        if (! $ok) {
+            throw new BKashException('bKash returned a payment URL that is not an HTTPS bKash address; refusing to redirect.', null, null);
+        }
     }
 
     /** POST to {base}/tokenized/checkout/{path} with the auth headers; one retry with a fresh token if the cached one was refused. */
     private function call(string $path, array $body): array
     {
-        $send = fn () => $this->http->timeout($this->timeout)->withHeaders([
+        $send = fn () => $this->http->timeout($this->timeout)->connectTimeout(10)->withoutRedirecting()->withOptions(['verify' => true])->withHeaders([
             'Content-Type'  => 'application/json',
             'Authorization' => $this->token(),
             'X-APP-Key'     => $this->account->appKey,

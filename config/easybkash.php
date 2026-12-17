@@ -17,4 +17,7 @@ return [
 
     // HTTP timeout in seconds.
     'timeout'    => 30,
+
+    // The customer is only redirected to HTTPS pages on these domains (and their subdomains).
+    'allowed_redirect_hosts' => ['bka.sh', 'bkash.com'],
 ];
