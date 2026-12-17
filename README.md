@@ -40,6 +40,8 @@ One small client; use the `.env` account, or build a client for **any number of 
 
 Laravel 13 / PHP 8.5 are tested here; the CI matrix covers PHP 8.2 to 8.4 (Laravel 11 to 13). Found a difference from bKash's current API docs? Please open an issue.
 
+**New to Laravel or bKash? Follow the full step-by-step guide with copy-paste code: [docs/GETTING-STARTED.md](docs/GETTING-STARTED.md).**
+
 ## Quick start (5 steps)
 
 1. `composer require easybdit/easybkash`
