@@ -7,11 +7,28 @@ final class Account
 {
     public function __construct(
         public readonly string $appKey,
-        public readonly string $appSecret,
+        #[\SensitiveParameter] public readonly string $appSecret,
         public readonly string $username,
-        public readonly string $password,
+        #[\SensitiveParameter] public readonly string $password,
         public readonly bool $sandbox = true,
     ) {}
+
+    /** Keep secrets out of var_dump(), dd(), logs and error pages. */
+    public function __debugInfo(): array
+    {
+        return ['appKey' => $this->appKey, 'appSecret' => '***', 'username' => $this->username, 'password' => '***', 'sandbox' => $this->sandbox];
+    }
+
+    /** An Account must never be serialized (it would write the secrets into cache, queue payloads or sessions). */
+    public function __serialize(): array
+    {
+        throw new \LogicException('EasyBkash\\Account contains secrets and cannot be serialized. Store the credentials encrypted and rebuild the Account.');
+    }
+
+    public function __unserialize(array $data): void
+    {
+        throw new \LogicException('EasyBkash\\Account cannot be unserialized.');
+    }
 
     /** @param array{app_key?:?string,app_secret?:?string,username?:?string,password?:?string,sandbox?:bool} $a */
     public static function fromArray(array $a): self

@@ -1,5 +1,7 @@
 name: tests
 on: [push, pull_request]
+permissions:
+  contents: read
 jobs:
   phpunit:
     runs-on: ubuntu-latest
@@ -13,3 +15,4 @@ jobs:
         with: { php-version: '${{ matrix.php }}' }
       - run: composer update --no-interaction --prefer-dist
       - run: vendor/bin/phpunit
+      - run: composer audit

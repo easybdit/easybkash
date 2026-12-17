@@ -40,6 +40,14 @@ One small client; use the `.env` account, or build a client for **any number of 
 
 Laravel 13 / PHP 8.5 are tested here; the CI matrix covers PHP 8.2 to 8.4 (Laravel 11 to 13). Found a difference from bKash's current API docs? Please open an issue.
 
+## Quick start (5 steps)
+
+1. `composer require easybdit/easybkash`
+2. Put the four bKash credentials in `.env` (see below). Start with `BKASH_SANDBOX=true`.
+3. Add the two routes from the checkout flow below (create payment, callback).
+4. Test with bKash's sandbox wallet, then check your order is marked paid only after `executePayment()` succeeds.
+5. Go live: `BKASH_SANDBOX=false`, production credentials, HTTPS callback URL, and ask bKash to whitelist your server IP.
+
 ## Install
 
 ```bash
@@ -88,15 +96,11 @@ Route::get('/bkash/callback', function (Request $request) {
     }
 
     try {
-        $r = EasyBkash::executePayment($request->query('paymentID'));
+        // Pass YOUR amount and invoice: it throws when bKash's answer does not match (never trust the browser)
+        $r = EasyBkash::executePayment($request->query('paymentID'), $order->total, $order->number);
     } catch (BKashException $e) {
         report($e);   // $e->statusCode, $e->response
         return redirect()->route('orders.show', $order)->with('error', 'Payment could not be confirmed.');
-    }
-
-    // 3. ALWAYS check the amount before marking paid
-    if (abs((float) $r['amount'] - (float) $order->total) > 0.01) {
-        return redirect()->route('orders.show', $order)->with('error', 'Amount mismatch, contact support.');
     }
 
     $order->markPaid(trx: $r['trxID']);
@@ -164,11 +168,26 @@ Run this package's tests: `composer install && vendor/bin/phpunit`.
 
 **Is this the official bKash package?** No, it is an independent open-source package.
 
-## Security notes
+## Security
 
-- Execute only after `status=success`, then compare the amount with your own record. Never trust the browser's query string for the amount.
-- Make `merchantInvoiceNumber` unique per attempt.
-- Keep credentials in `.env` or encrypted columns, out of git and logs.
+Built-in protections (all covered by tests):
+
+- **Secrets never leak**: `Account` hides the app secret and password in `var_dump()`/`dd()`/logs and refuses to be serialized (so it cannot end up in a queue payload, cache or session).
+- **Verified payments**: `executePayment($paymentID, $expectedAmount, $expectedInvoice)` throws if bKash's amount or invoice number differs from your own record.
+- **Safe redirects**: the customer is only sent to an `https://` page on a bKash domain (`allowed_redirect_hosts` in the config); anything else is refused.
+- **Strict input**: amounts must be positive taka with at most 2 decimals; ids and invoice numbers allow only letters, digits, `_ - .`; the callback URL must be clean and **HTTPS in live mode**.
+- **Hardened HTTP**: TLS verification on, redirects never followed (the token header cannot be forwarded to another host), connect and total timeouts.
+- **Token cache** key is a SHA-256 of the whole credential set, per merchant account; tokens are replaced once automatically if bKash refuses them.
+- No logging of requests or credentials. No dependency beyond Laravel's own components.
+
+Your side of the job:
+
+- Execute only after `status=success`, and always pass your own amount and invoice to `executePayment()`.
+- Make `merchantInvoiceNumber` unique per attempt, and mark an order paid only once (use a database transaction or unique `trxID` column so a replayed callback cannot pay twice).
+- Keep credentials in `.env` or encrypted columns, out of git and logs. Rotate them if they were ever exposed.
+- Serve your site over HTTPS, and keep Laravel and this package updated (`composer audit`).
+
+Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 
