@@ -1,5 +1,8 @@
 # EasyBkash: bKash Payment Gateway for Laravel (PGW Checkout, Refund, Auto-pay, Multi-merchant)
 
+[![Latest Version on Packagist](https://img.shields.io/packagist/v/easybdit/easybkash.svg)](https://packagist.org/packages/easybdit/easybkash)
+[![Total Downloads](https://img.shields.io/packagist/dt/easybdit/easybkash.svg)](https://packagist.org/packages/easybdit/easybkash)
+[![Tests](https://github.com/easybdit/easybkash/actions/workflows/tests.yml/badge.svg)](https://github.com/easybdit/easybkash/actions/workflows/tests.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![PHP](https://img.shields.io/badge/PHP-8.2%2B-777bb4.svg)](https://www.php.net)
 [![Laravel](https://img.shields.io/badge/Laravel-11%20%7C%2012%20%7C%2013-ff2d20.svg)](https://laravel.com)
