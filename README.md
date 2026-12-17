@@ -1,9 +1,26 @@
-# EasyBkash
+# EasyBkash: bKash Payment Gateway for Laravel (PGW Checkout, Refund, Auto-pay, Multi-merchant)
 
-bKash **PGW tokenized checkout** for Laravel: **Regular Checkout (URL)**, query, search, refund and tokenized agreements (auto-pay).
-One small client; use the `.env` account, or build a client for **any number of merchant accounts** (for SaaS / reseller platforms where each customer has their own bKash merchant account).
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+[![PHP](https://img.shields.io/badge/PHP-8.2%2B-777bb4.svg)](https://www.php.net)
+[![Laravel](https://img.shields.io/badge/Laravel-11%20%7C%2012%20%7C%2013-ff2d20.svg)](https://laravel.com)
+
+**EasyBkash** is a Laravel package to accept **bKash payments in Bangladesh** (বিকাশ পেমেন্ট গেটওয়ে). It wraps the **bKash PGW tokenized checkout API**: **Regular Checkout (URL)**, query payment, search transaction, **refund** and **tokenized agreements (auto-pay / recurring payments)**.
+One small client; use the `.env` account, or build a client for **any number of merchant accounts** (for SaaS / reseller / multi-vendor platforms where each customer has their own bKash merchant account).
+
+**Keywords:** bKash Laravel, bKash payment gateway Laravel, bKash integration, bKash tokenized checkout, bKash PGW API, bKash refund API, bKash agreement / recurring payment, Bangladesh payment gateway, Laravel multi-merchant payments.
 
 > Unofficial package. Not made, endorsed or supported by bKash. "bKash" is a trademark of its owner.
+
+## Features
+
+- bKash **Regular Checkout (URL)** flow: create, redirect, execute, verify
+- **Refund** (full or partial), **query payment**, **search transaction**
+- **Agreements** (tokenized auto-pay): create, execute, charge without customer action, cancel
+- **Multi-merchant**: one client per merchant account, tokens cached separately
+- Sandbox and production switch with one `.env` value
+- Clean `BKashException` errors, Facade, auto-discovery, no extra dependencies
+
+## Requirements
 
 - PHP 8.2+, Laravel 11 / 12 / 13
 - Amounts are in **taka** (`500`, `'500.00'`), never paisa
@@ -131,6 +148,18 @@ Http::fake([
 ```
 
 Run this package's tests: `composer install && vendor/bin/phpunit`.
+
+## FAQ
+
+**How do I integrate bKash in Laravel?** Install with `composer require easybdit/easybkash`, add the four bKash credentials to `.env`, then follow the checkout flow above.
+
+**Does it support bKash sandbox and live mode?** Yes. `BKASH_SANDBOX=true` for sandbox, `false` for production.
+
+**Can I use different bKash merchant accounts per customer?** Yes, with `EasyBkash::forAccount([...])`.
+
+**Does it support bKash refund and recurring (auto-pay) payments?** Yes: `refund()` and the agreement methods.
+
+**Is this the official bKash package?** No, it is an independent open-source package.
 
 ## Security notes
 
