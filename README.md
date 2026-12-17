@@ -14,6 +14,29 @@ One small client; use the `.env` account, or build a client for **any number of 
 
 > Unofficial package. Not made, endorsed or supported by bKash. "bKash" is a trademark of its owner.
 
+## Table of contents
+
+- [Why EasyBkash](#why-easybkash)
+- [Features](#features)
+- [Quick start](#quick-start-5-steps) · [Beginner guide](docs/GETTING-STARTED.md)
+- [Install](#install)
+- [Regular Checkout flow](#regular-checkout-url-the-whole-flow)
+- [API reference](#api-reference)
+- [Error handling](#error-handling)
+- [Configuration](#configuration)
+- [Several merchant accounts](#several-merchant-accounts-saas--resellers)
+- [Testing your code](#testing-your-own-code)
+- [Security](#security)
+- [FAQ](#faq)
+- [Contributing](#contributing) · [Changelog](CHANGELOG.md) · [License](#license)
+
+## Why EasyBkash
+
+- **Small and readable**: one client class, no hidden magic, easy to audit before you handle money.
+- **Safe by default**: verified payments, strict input checks, secrets never printed, redirects only to bKash.
+- **Built for SaaS**: any number of merchant accounts, each with its own cached token.
+- **Developer friendly**: Facade or dependency injection, typed methods, clear exceptions, `Http::fake()` support, a copy-paste [beginner guide](docs/GETTING-STARTED.md).
+
 ## Features
 
 - bKash **Regular Checkout (URL)** flow: create, redirect, execute, verify
@@ -128,6 +151,53 @@ EasyBkash::executePayment($id);                                                 
 EasyBkash::default()->cancelAgreement($agreementID);
 ```
 
+## API reference
+
+All methods are on the `EasyBkash` facade (default `.env` account) or on any client from `EasyBkash::forAccount([...])`. Amounts are **taka**.
+
+| Method | What it does | Returns |
+|---|---|---|
+| `createPayment($amount, $invoice, $callbackUrl, $payerReference = '1', $extra = [])` | Start a Regular Checkout payment | array with `paymentID`, `bkashURL` |
+| `executePayment($paymentID, $expectedAmount = null, $expectedInvoice = null)` | Finish the payment after `status=success`; optionally verify amount and invoice | array with `trxID`, `amount`, `merchantInvoiceNumber` |
+| `queryPayment($paymentID)` | Current state of a payment | array |
+| `searchTransaction($trxID)` | Find a transaction | array |
+| `refund($paymentID, $trxID, $amount, $reason = 'Refund', $sku = 'refund')` | Full or partial refund | array |
+| `createAgreement($phone, $callbackUrl)` | Ask the customer for auto-pay consent | array with `paymentID`, `bkashURL` |
+| `executeAgreement($paymentID)` | Finish the agreement | array with `agreementID` |
+| `createAgreementPayment($agreementID, $amount, $invoice, $callbackUrl)` | Charge an agreement (then call `executePayment`) | `paymentID` string |
+| `cancelAgreement($agreementID)` | Cancel an agreement | array |
+| `forAccount(array\|Account $account)` | Client for another merchant account | `Client` |
+| `isConfigured()` | `true` when all four credentials exist | bool |
+
+## Error handling
+
+```php
+use EasyBkash\BKashException;
+
+try {
+    $r = EasyBkash::executePayment($paymentID, $order->total, $order->number);
+} catch (BKashException $e) {
+    $e->getMessage();   // readable reason
+    $e->statusCode;     // bKash status code, e.g. "2023" (or null for network/HTTP errors)
+    $e->response;       // the raw bKash answer (array) or null
+} catch (\InvalidArgumentException $e) {
+    // you passed something invalid (amount, id, callback URL): fix your code
+}
+```
+
+## Configuration
+
+Publish with `php artisan vendor:publish --tag=easybkash-config`, then edit `config/easybkash.php`:
+
+| Key | `.env` | Default | Meaning |
+|---|---|---|---|
+| `sandbox` | `BKASH_SANDBOX` | `true` | `true` = bKash sandbox, `false` = live |
+| `app_key`, `app_secret`, `username`, `password` | `BKASH_APP_KEY`, `BKASH_APP_SECRET`, `BKASH_USERNAME`, `BKASH_PASSWORD` | none | Your bKash PGW credentials |
+| `version` | `BKASH_VERSION` | `v1.2.0-beta` | API version in the URL |
+| `token_ttl` | none | `3500` | Seconds a token is cached |
+| `timeout` | none | `30` | HTTP timeout in seconds |
+| `allowed_redirect_hosts` | none | `bka.sh`, `bkash.com` | Domains the customer may be redirected to |
+
 ## Several merchant accounts (SaaS / resellers)
 
 ```php
@@ -190,6 +260,23 @@ Your side of the job:
 - Serve your site over HTTPS, and keep Laravel and this package updated (`composer audit`).
 
 Found a vulnerability? Please report it privately, see [SECURITY.md](SECURITY.md).
+
+## Contributing
+
+Bug reports and pull requests are welcome.
+
+```bash
+git clone https://github.com/easybdit/easybkash.git
+cd easybkash
+composer install
+vendor/bin/phpunit
+```
+
+Please add a test for every change, keep the public API backward compatible, and never include real credentials. Security issues: see [SECURITY.md](SECURITY.md).
+
+## Support
+
+Open an [issue](https://github.com/easybdit/easybkash/issues). Package for bKash payments in Laravel, built and maintained by [easybdit](https://github.com/easybdit).
 
 ## License
 
