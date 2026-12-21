@@ -54,7 +54,7 @@ Money code should be easy to check, so here is what you can verify yourself:
 | Never trusts the browser | `executePayment()` verifies amount, invoice and transaction status; see the [Security](#security) section |
 | Secrets stay secret | `Account` hides them in `dd()` and logs and refuses serialization; covered by tests |
 | Safe redirects only | the customer is sent only to HTTPS pages on bKash domains |
-| Clear about its limits | the [Status](#status) table says exactly what was and was not run against bKash's sandbox |
+| Clear about its limits | the [Status](#status) table says exactly what was and was not tried against bKash's real servers |
 | Private security reports | see [SECURITY.md](SECURITY.md) |
 
 Run the tests yourself: `composer install && vendor/bin/phpunit`.
@@ -91,7 +91,8 @@ Want to test against the **real bKash sandbox** from the terminal? See `tools/sa
 | Part | Tested |
 |---|---|
 | Token, create / execute / query payment, refund, agreements | Unit tests with Laravel's HTTP fake (request shape, amount in taka, headers, token cache, errors) |
-| Real bKash sandbox | Run one test payment with your own sandbox credentials before going live; refund, searchTransaction and agreements were not yet run against bKash's servers |
+| Checkout payments (create, execute) | Tried with real bKash transactions in a real project by the maintainers |
+| Refund, searchTransaction, agreements | Not yet run against bKash's servers; please test them with your own sandbox credentials before relying on them |
 
 Laravel 13 / PHP 8.5 are tested here; the CI matrix covers PHP 8.2 to 8.4 (Laravel 11 to 13). Found a difference from bKash's current API docs? Please open an issue.
 
