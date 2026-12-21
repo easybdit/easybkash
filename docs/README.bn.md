@@ -1,5 +1,7 @@
 # EasyBkash: Laravel-এর জন্য বিকাশ (bKash) পেমেন্ট গেটওয়ে
 
+<p align="center"><img src="../assets/banner.svg" alt="EasyBkash" width="100%"></p>
+
 [English README](../README.md) · [বিগিনার গাইড (English)](GETTING-STARTED.md)
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/easybdit/easybkash.svg)](https://packagist.org/packages/easybdit/easybkash)
@@ -81,6 +83,8 @@ BKASH_PASSWORD=...
 এগুলো কখনো git-এ কমিট করবেন না। লাইভে যেতে `BKASH_SANDBOX=false` দিন এবং প্রোডাকশন ক্রেডেনশিয়াল ব্যবহার করুন। বিকাশকে আপনার **সার্ভারের outgoing IP** এবং **callback URL-এর ডোমেইন** হোয়াইটলিস্ট করতে বলুন (প্রোডাকশনের জন্য বিকাশ এটি করে দেয়)।
 
 ## Regular Checkout (URL): পুরো ফ্লো
+
+<p align="center"><img src="../assets/flow.svg" alt="Payment flow" width="100%"></p>
 
 ```php
 use EasyBkash\Facades\EasyBkash;

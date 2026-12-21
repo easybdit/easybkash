@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/banner.svg" alt="EasyBkash: bKash payments for Laravel" width="100%"></p>
+
 # EasyBkash: bKash Payment Gateway for Laravel (PGW Checkout, Refund, Auto-pay, Multi-merchant)
 
 [![Latest Version on Packagist](https://img.shields.io/packagist/v/easybdit/easybkash.svg)](https://packagist.org/packages/easybdit/easybkash)
@@ -106,6 +108,8 @@ BKASH_PASSWORD=...
 Never commit these. For going live set `BKASH_SANDBOX=false` with your production credentials, and ask bKash to whitelist your **server's outgoing IP** and your **callback URL's domain** (bKash does this for production).
 
 ## Regular Checkout (URL): the whole flow
+
+<p align="center"><img src="assets/flow.svg" alt="Payment flow: your site, bKash page, your callback, executePayment, mark paid" width="100%"></p>
 
 ```php
 use EasyBkash\Facades\EasyBkash;
