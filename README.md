@@ -22,6 +22,7 @@ Independent open-source package for the bKash PGW API, built and supported by Ea
 ## Table of contents
 
 - [Why EasyBkash](#why-easybkash)
+- [Why trust it?](#why-trust-it)
 - [Features](#features)
 - [Quick start](#quick-start-5-steps) · [Beginner guide](docs/GETTING-STARTED.md)
 - [Install](#install)
@@ -41,6 +42,22 @@ Independent open-source package for the bKash PGW API, built and supported by Ea
 - **Safe by default**: verified payments, strict input checks, secrets never printed, redirects only to bKash.
 - **Built for SaaS**: any number of merchant accounts, each with its own cached token.
 - **Developer friendly**: Facade or dependency injection, typed methods, clear exceptions, `Http::fake()` support, a copy-paste [beginner guide](docs/GETTING-STARTED.md).
+
+## Why trust it?
+
+Money code should be easy to check, so here is what you can verify yourself:
+
+| Claim | How to check it |
+|---|---|
+| Small and readable | 5 source files in [src/](src/), no hidden dependencies beyond Laravel |
+| Tested | 22 tests, 50 assertions in [tests/](tests/), run on PHP 8.2 to 8.4 in CI (see the Tests badge) |
+| Never trusts the browser | `executePayment()` verifies amount, invoice and transaction status; see the [Security](#security) section |
+| Secrets stay secret | `Account` hides them in `dd()` and logs and refuses serialization; covered by tests |
+| Safe redirects only | the customer is sent only to HTTPS pages on bKash domains |
+| Clear about its limits | the [Status](#status) table says exactly what was and was not run against bKash's sandbox |
+| Private security reports | see [SECURITY.md](SECURITY.md) |
+
+Run the tests yourself: `composer install && vendor/bin/phpunit`.
 
 ## Features
 
