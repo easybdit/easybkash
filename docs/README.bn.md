@@ -14,6 +14,12 @@
 
 বিকাশ PGW API-র জন্য একটি স্বাধীন ওপেন-সোর্স প্যাকেজ, EasyIT তৈরি ও সাপোর্ট করে। সাপোর্টের জন্য [GitHub issues](https://github.com/easybdit/easybkash/issues)।
 
+## কীভাবে কাজ করে
+
+<p align="center"><img src="../assets/flow.svg" alt="Payment flow" width="100%"></p>
+
+নতুন? সরাসরি [দ্রুত শুরু](#দ্রুত-শুরু-৫-ধাপ) দেখুন।
+
 ## সূচিপত্র
 
 - [কেন EasyBkash](#কেন-easybkash)
@@ -98,8 +104,6 @@ BKASH_PASSWORD=...
 এগুলো কখনো git-এ কমিট করবেন না। লাইভে যেতে `BKASH_SANDBOX=false` দিন এবং প্রোডাকশন ক্রেডেনশিয়াল ব্যবহার করুন। বিকাশকে আপনার **সার্ভারের outgoing IP** এবং **callback URL-এর ডোমেইন** হোয়াইটলিস্ট করতে বলুন (প্রোডাকশনের জন্য বিকাশ এটি করে দেয়)।
 
 ## Regular Checkout (URL): পুরো ফ্লো
-
-<p align="center"><img src="../assets/flow.svg" alt="Payment flow" width="100%"></p>
 
 ```php
 use EasyBkash\Facades\EasyBkash;

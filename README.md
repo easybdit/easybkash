@@ -19,6 +19,12 @@ One small client; use the `.env` account, or build a client for **any number of 
 
 Independent open-source package for the bKash PGW API, built and supported by EasyIT. Support is on [GitHub issues](https://github.com/easybdit/easybkash/issues).
 
+## How it works
+
+<p align="center"><img src="assets/flow.svg" alt="Payment flow: your site, bKash page, your callback, executePayment, mark paid" width="100%"></p>
+
+New here? Jump to the [quick start](#quick-start-5-steps) or the [beginner guide](docs/GETTING-STARTED.md).
+
 ## Table of contents
 
 - [Why EasyBkash](#why-easybkash)
@@ -126,8 +132,6 @@ BKASH_PASSWORD=...
 Never commit these. For going live set `BKASH_SANDBOX=false` with your production credentials, and ask bKash to whitelist your **server's outgoing IP** and your **callback URL's domain** (bKash does this for production).
 
 ## Regular Checkout (URL): the whole flow
-
-<p align="center"><img src="assets/flow.svg" alt="Payment flow: your site, bKash page, your callback, executePayment, mark paid" width="100%"></p>
 
 ```php
 use EasyBkash\Facades\EasyBkash;
