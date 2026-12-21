@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.2.0
+- Security hardening: `executePayment()` now refuses a transaction whose `transactionStatus` is not `Completed`; no request is sent to bKash when the four credentials are incomplete; `cancelAgreement()` throws on a failed cancel instead of failing silently; the API version is validated strictly (no `..`, `/`, `@`, `?`); `payerReference` is validated (1 to 255 characters, no control characters).
+- New: optional demo checkout (`php artisan vendor:publish --tag=easybkash-example`): controller, routes (throttled) and view.
+- New: `tools/sandbox-check.php` to try create, execute, query, search and refund against the real bKash sandbox.
+- Docs: Bangla README and a blog guide; SECURITY.md, CONTRIBUTING.md and issue templates.
+
 ## 1.1.3
 - Docs: full Bangla README (docs/README.bn.md), linked from the main README.
 - Packaging: `.gitattributes` keeps tests, docs and CI files out of the Composer dist; added `authors`, a `composer test` script and Bangla keywords.

@@ -49,6 +49,16 @@ One small client; use the `.env` account, or build a client for **any number of 
 - Sandbox and production switch with one `.env` value
 - Clean `BKashException` errors, Facade, auto-discovery, no extra dependencies
 
+## Try it in 2 minutes (demo checkout)
+
+```bash
+php artisan vendor:publish --tag=easybkash-example
+```
+
+Add `require __DIR__ . '/easybkash.php';` to `routes/web.php`, keep `BKASH_SANDBOX=true`, and open `/easybkash`. It publishes a small controller, throttled routes and a pay page that show the safe flow (server-side amount, one-time callback, `executePayment()` with your own amount and invoice). Delete them before going live.
+
+Want to test against the **real bKash sandbox** from the terminal? See `tools/sandbox-check.php` (create, execute, query, search, refund; credentials from environment variables, sandbox only).
+
 ## Requirements
 
 - PHP 8.2+, Laravel 11 / 12 / 13
@@ -288,3 +298,8 @@ EasyBkash is free and open source. If it saves you time or earns you money, plea
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Originality and trademarks
+
+EasyBkash is written from scratch by EasyIT against bKash's public API documentation. It contains no code copied from other bKash packages. It is an independent project: "bKash" and its logo are trademarks of their owner, used here only to say what the package works with. The package does not ship any bKash logo or artwork.
+

@@ -26,8 +26,8 @@ class Client
         private readonly int $timeout = 30,
         private readonly array $allowedRedirectHosts = ['bka.sh', 'bkash.com'],
     ) {
-        // The version goes into the URL: allow only things like v1.2.0-beta, never "/", "?", "@" or "#".
-        if (! preg_match('/^v?[0-9A-Za-z.\-]{1,32}$/', $version)) {
+        // The version goes into the URL: allow only things like v1.2.0-beta, never "/", "..", "?", "@" or "#".
+        if (! preg_match('/^v?\d{1,3}(\.\d{1,3}){0,2}(-[A-Za-z0-9]{1,16})?$/', $version)) {
             throw new \InvalidArgumentException('Invalid bKash API version.');
         }
     }
@@ -52,6 +52,10 @@ class Client
     /** The id_token, cached per merchant account (two accounts never share a token). */
     public function token(): string
     {
+        if (! $this->account->isComplete()) {
+            throw new BKashException('bKash credentials are incomplete: set app_key, app_secret, username and password.');
+        }
+
         $key = $this->tokenKey();
 
         $token = $this->cache->get($key);
@@ -100,6 +104,7 @@ class Client
     {
         $this->assertCallbackUrl($callbackUrl);
         $this->assertInvoice($merchantInvoiceNumber);
+        $this->assertPayerReference($payerReference);
 
         $data = $this->call('create', [
             'mode'                  => '0011',
@@ -128,6 +133,9 @@ class Client
         $this->assertId($paymentId, 'paymentID');
         $data = $this->mustSucceed($this->call('execute', ['paymentID' => $paymentId]), 'execute');
 
+        if (isset($data['transactionStatus']) && $data['transactionStatus'] !== 'Completed') {
+            throw new BKashException('bKash execute: the transaction is not completed (' . (is_string($data['transactionStatus']) ? $data['transactionStatus'] : 'unknown') . ').', $data['statusCode'] ?? null, $data);
+        }
         if ($expectedAmount !== null && (! isset($data['amount']) || $this->taka($data['amount']) !== $this->taka($expectedAmount))) {
             throw new BKashException('bKash execute: paid amount does not match the expected amount.', $data['statusCode'] ?? null, $data);
         }
@@ -171,6 +179,7 @@ class Client
     public function createAgreement(string $payerReference, string $callbackUrl): array
     {
         $this->assertCallbackUrl($callbackUrl);
+        $this->assertPayerReference($payerReference);
 
         return $this->mustSucceed($this->call('create', ['mode' => '0000', 'payerReference' => $payerReference, 'callbackURL' => $callbackUrl]), 'agreement/create', ['bkashURL', 'paymentID']);
     }
@@ -193,6 +202,7 @@ class Client
         $this->assertId($agreementId, 'agreementID');
         $this->assertCallbackUrl($callbackUrl);
         $this->assertInvoice($merchantInvoiceNumber);
+        $this->assertPayerReference($payerReference);
 
         $data = $this->mustSucceed($this->call('create', [
             'mode' => '0001', 'agreementID' => $agreementId, 'payerReference' => $payerReference, 'callbackURL' => $callbackUrl,
@@ -206,7 +216,7 @@ class Client
     {
         $this->assertId($agreementId, 'agreementID');
 
-        return $this->call('agreement/cancel', ['agreementID' => $agreementId]);
+        return $this->mustSucceed($this->call('agreement/cancel', ['agreementID' => $agreementId]), 'agreement/cancel');
     }
 
     // ── Internals ────────────────────────────────────────────────────────────
@@ -228,6 +238,13 @@ class Client
     {
         if (! preg_match('/^[A-Za-z0-9_.\-]{1,100}$/', $value)) {
             throw new \InvalidArgumentException("Invalid {$name}.");
+        }
+    }
+
+    private function assertPayerReference(string $value): void
+    {
+        if ($value === '' || mb_strlen($value) > 255 || preg_match('/[\x00-\x1F\x7F]/', $value)) {
+            throw new \InvalidArgumentException('payerReference must be 1 to 255 characters without control characters.');
         }
     }
 

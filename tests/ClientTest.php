@@ -207,4 +207,53 @@ class ClientTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         new Client(Account::fromArray(['app_key' => 'K', 'app_secret' => 'S', 'username' => 'u', 'password' => 'p']), new Factory(), new Repository(new ArrayStore()), 'v1/../evil@x.com');
     }
+
+    public function test_a_transaction_that_is_not_completed_is_refused(): void
+    {
+        $http = new Factory();
+        $this->fakeBkash($http, ['*/checkout/execute' => $http->response(['statusCode' => '0000', 'transactionStatus' => 'Initiated', 'trxID' => 'T', 'amount' => '500.00'], 200)]);
+
+        $this->expectException(BKashException::class);
+        $this->client($http)->executePayment('TR001', 500, 'INV-1');
+    }
+
+    public function test_incomplete_credentials_never_reach_bkash(): void
+    {
+        $http = new Factory();
+        $http->fake();
+
+        try {
+            $this->client($http, null, ['password' => ''])->createPayment(10, 'INV-1', 'https://shop.test/cb');
+            $this->fail('Expected BKashException');
+        } catch (BKashException) {
+            $http->assertNothingSent();
+        }
+    }
+
+    public function test_failed_agreement_cancel_is_not_silent(): void
+    {
+        $http = new Factory();
+        $this->fakeBkash($http, ['*/agreement/cancel' => $http->response(['statusCode' => '2030', 'statusMessage' => 'Agreement not found'], 200)]);
+
+        $this->expectException(BKashException::class);
+        $this->client($http)->cancelAgreement('AG1');
+    }
+
+    public function test_api_version_cannot_change_the_url(): void
+    {
+        foreach (['../x', 'v1/..', 'v1.2.0@evil.test', 'v1?x=1', 'v..'] as $bad) {
+            try {
+                new Client(Account::fromArray(['app_key' => 'K', 'app_secret' => 'S', 'username' => 'u', 'password' => 'p']), new Factory(), new Repository(new ArrayStore()), $bad);
+                $this->fail("Accepted version {$bad}");
+            } catch (\InvalidArgumentException) {
+                $this->addToAssertionCount(1);
+            }
+        }
+    }
+
+    public function test_payer_reference_with_control_characters_is_refused(): void
+    {
+        $this->expectException(\InvalidArgumentException::class);
+        $this->client(new Factory())->createPayment(10, 'INV-1', 'https://shop.test/cb', "a\nb");
+    }
 }

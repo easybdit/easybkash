@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>bKash demo checkout</title>
+    <style>
+        body { font-family: system-ui, sans-serif; max-width: 420px; margin: 4rem auto; padding: 0 1rem; }
+        input, button { font: inherit; padding: .6rem .8rem; width: 100%; box-sizing: border-box; margin-top: .5rem; }
+        button { background: #e2136e; color: #fff; border: 0; border-radius: 6px; cursor: pointer; }
+        .msg { padding: .6rem .8rem; border-radius: 6px; margin-bottom: 1rem; }
+        .ok { background: #e6f7ec; } .err { background: #fdeaea; }
+    </style>
+</head>
+<body>
+    <h1>Pay with bKash</h1>
+
+    @if (session('success')) <div class="msg ok">{{ session('success') }}</div> @endif
+    @if (session('error')) <div class="msg err">{{ session('error') }}</div> @endif
+    @error('amount') <div class="msg err">{{ $message }}</div> @enderror
+
+    <form method="POST" action="{{ route('easybkash.pay') }}">
+        @csrf
+        <label for="amount">Amount (BDT)</label>
+        <input id="amount" name="amount" type="number" step="0.01" min="1" max="5000" value="{{ old('amount', 10) }}" required>
+        <button type="submit">Pay with bKash</button>
+    </form>
+
+    <p><small>Demo page from EasyBkash. Use sandbox credentials while testing.</small></p>
+</body>
+</html>

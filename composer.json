@@ -1,7 +1,7 @@
 {
     "name": "easybdit/easybkash",
     "description": "bKash payment gateway for Laravel: PGW tokenized checkout (Regular Checkout URL), refund, query, auto-pay agreements and multi-merchant support.",
-    "keywords": ["bkash", "bkash-laravel", "bkash-payment-gateway", "bkash-api", "bkash-refund", "bkash-agreement", "payment", "payment-gateway", "laravel", "laravel-package", "bangladesh", "pgw", "checkout", "tokenized-checkout", "recurring-payments", "multi-merchant", "bd-payment", "bangla", "বিকাশ"],
+    "keywords": ["bkash", "bkash-laravel", "bkash-payment-gateway", "bkash-api", "bkash-refund", "bkash-agreement", "payment", "payment-gateway", "laravel", "laravel-package", "bangladesh", "pgw", "checkout", "tokenized-checkout", "recurring-payments", "multi-merchant", "bd-payment", "bangla", "বিকাশ", "laravel-bkash", "bkash-tokenize", "bkash-sandbox"],
     "license": "MIT",
     "authors": [{ "name": "Easy IT", "homepage": "https://easyit.com.bd" }],
     "funding": [{ "type": "other", "url": "https://easyit.com.bd/donate" }],

@@ -1,0 +1,13 @@
+<?php
+
+use App\Http\Controllers\EasyBkashDemoController;
+use Illuminate\Support\Facades\Route;
+
+// Demo routes published by EasyBkash. Include this file from routes/web.php:
+//     require __DIR__ . '/easybkash.php';
+// Remove them (and the controller and view) before going live, or replace them with your own order flow.
+Route::middleware(['web', 'throttle:20,1'])->group(function () {
+    Route::get('/easybkash', [EasyBkashDemoController::class, 'form'])->name('easybkash.form');
+    Route::post('/easybkash/pay', [EasyBkashDemoController::class, 'pay'])->name('easybkash.pay');
+    Route::get('/easybkash/callback', [EasyBkashDemoController::class, 'callback'])->name('easybkash.callback');
+});

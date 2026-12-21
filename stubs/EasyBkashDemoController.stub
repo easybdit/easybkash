@@ -1,0 +1,67 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use EasyBkash\BKashException;
+use EasyBkash\Facades\EasyBkash;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\View\View;
+
+/**
+ * Demo checkout published by `php artisan vendor:publish --tag=easybkash-example`.
+ *
+ * It keeps pending payments in the cache so it works without a database.
+ * In a real shop, store paymentID / amount / invoice on YOUR order row instead and mark it paid once.
+ */
+class EasyBkashDemoController extends Controller
+{
+    public function form(): View
+    {
+        return view('easybkash.pay');
+    }
+
+    public function pay(Request $request): RedirectResponse
+    {
+        // The amount comes from a server-side rule here. In a real shop take it from your order, never from the browser.
+        $data = $request->validate(['amount' => ['required', 'numeric', 'min:1', 'max:5000']]);
+
+        $invoice = 'DEMO-' . now()->format('YmdHis') . '-' . random_int(1000, 9999);
+
+        try {
+            $r = EasyBkash::createPayment($data['amount'], $invoice, route('easybkash.callback'));
+        } catch (BKashException $e) {
+            report($e);
+
+            return back()->with('error', 'Could not start the payment: ' . $e->getMessage());
+        }
+
+        Cache::put('easybkash.demo.' . $r['paymentID'], ['amount' => $data['amount'], 'invoice' => $invoice], now()->addMinutes(30));
+
+        return redirect()->away($r['bkashURL']);
+    }
+
+    public function callback(Request $request): RedirectResponse
+    {
+        $paymentId = (string) $request->query('paymentID');
+        $pending = Cache::pull('easybkash.demo.' . $paymentId);   // pull = read once, so a replayed callback cannot pay twice
+
+        if (! $pending) {
+            return redirect()->route('easybkash.form')->with('error', 'Unknown or already used payment.');
+        }
+        if ($request->query('status') !== 'success') {
+            return redirect()->route('easybkash.form')->with('error', 'Payment was not completed.');
+        }
+
+        try {
+            $r = EasyBkash::executePayment($paymentId, $pending['amount'], $pending['invoice']);
+        } catch (BKashException $e) {
+            report($e);
+
+            return redirect()->route('easybkash.form')->with('error', 'Payment could not be confirmed.');
+        }
+
+        return redirect()->route('easybkash.form')->with('success', 'Paid. Transaction ' . $r['trxID']);
+    }
+}
