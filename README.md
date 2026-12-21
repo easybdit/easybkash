@@ -8,6 +8,8 @@
 [![Donate](https://img.shields.io/badge/donate-easyit.com.bd-ff5e5b.svg)](https://easyit.com.bd/donate)
 [![Laravel](https://img.shields.io/badge/Laravel-11%20%7C%2012%20%7C%2013-ff2d20.svg)](https://laravel.com)
 
+**বাংলায় পড়ুন (Read in Bangla): [docs/README.bn.md](docs/README.bn.md)**
+
 **EasyBkash** is a Laravel package to accept **bKash payments in Bangladesh** (বিকাশ পেমেন্ট গেটওয়ে). It wraps the **bKash PGW tokenized checkout API**: **Regular Checkout (URL)**, query payment, search transaction, **refund** and **tokenized agreements (auto-pay / recurring payments)**.
 One small client; use the `.env` account, or build a client for **any number of merchant accounts** (for SaaS / reseller / multi-vendor platforms where each customer has their own bKash merchant account).
 

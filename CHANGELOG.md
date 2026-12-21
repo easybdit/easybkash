@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.3
+- Docs: full Bangla README (docs/README.bn.md), linked from the main README.
+- Packaging: `.gitattributes` keeps tests, docs and CI files out of the Composer dist; added `authors`, a `composer test` script and Bangla keywords.
+
 ## 1.1.2
 - Added donation link (README, composer `funding`, GitHub Sponsor button).
 
