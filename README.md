@@ -49,7 +49,7 @@ Money code should be easy to check, so here is what you can verify yourself:
 
 | Claim | How to check it |
 |---|---|
-| Small and readable | 5 source files in [src/](src/), no hidden dependencies beyond Laravel |
+| Small and readable | 6 small source files in [src/](src/), no hidden dependencies beyond Laravel |
 | Tested | 22 tests, 50 assertions in [tests/](tests/), run on PHP 8.2 to 8.4 in CI (see the Tests badge) |
 | Never trusts the browser | `executePayment()` verifies amount, invoice and transaction status; see the [Security](#security) section |
 | Secrets stay secret | `Account` hides them in `dd()` and logs and refuses serialization; covered by tests |
