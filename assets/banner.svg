@@ -18,5 +18,4 @@
     <rect x="412" y="228" width="150" height="44" rx="22" fill="#bfdbfe"/><text x="487" y="257" text-anchor="middle">Auto-pay</text>
     <rect x="578" y="228" width="210" height="44" rx="22" fill="#fbcfe8"/><text x="683" y="257" text-anchor="middle">Multi-merchant</text>
   </g>
-  <text x="1200" y="290" text-anchor="end" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="16" fill="#9ca3af">Unofficial package. bKash is a trademark of its owner.</text>
 </svg>

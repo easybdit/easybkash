@@ -17,7 +17,7 @@ One small client; use the `.env` account, or build a client for **any number of 
 
 **Keywords:** bKash Laravel, bKash payment gateway Laravel, bKash integration, bKash tokenized checkout, bKash PGW API, bKash refund API, bKash agreement / recurring payment, Bangladesh payment gateway, Laravel multi-merchant payments.
 
-> Unofficial package. Not made, endorsed or supported by bKash. "bKash" is a trademark of its owner.
+Independent open-source package for the bKash PGW API, built and supported by EasyIT. Support is on [GitHub issues](https://github.com/easybdit/easybkash/issues).
 
 ## Table of contents
 
